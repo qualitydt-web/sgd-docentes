@@ -1,56 +1,104 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <meta charset="UTF-8">
-  <title>Docentes</title>
-  <style>
-    body{font-family:Arial;background:#f4f6f9;padding:40px}
-    .card{background:#fff;padding:20px;border-radius:10px;max-width:400px;margin:auto}
-    input,button{width:100%;padding:10px;margin-top:10px}
-    button{background:#2563eb;color:#fff;border:none;border-radius:5px}
-  </style>
+<meta charset="UTF-8">
+<title>Docentes</title>
+
+<style>
+body{font-family:Arial;background:#f4f6f9;padding:40px}
+.card{background:#fff;padding:20px;border-radius:10px;max-width:400px;margin:auto}
+input,button{width:100%;padding:10px;margin-top:10px}
+button{background:#2563eb;color:#fff;border:none;border-radius:5px}
+.hidden{display:none}
+</style>
 </head>
 
 <body>
 
 <div class="card">
-  <h2>Subir CV</h2>
 
-  <input type="email" id="email" placeholder="Tu correo">
+<h2>Acceso Docente</h2>
+
+<input type="email" id="email" placeholder="Correo">
+<button onclick="enviarCodigo()">Enviar código</button>
+
+<div id="otp" class="hidden">
+  <input type="text" id="codigo" placeholder="Código">
+  <button onclick="validar()">Validar</button>
+</div>
+
+<div id="upload" class="hidden">
   <input type="file" id="file">
+  <button onclick="subir()">Subir archivo</button>
+</div>
 
-  <button onclick="enviar()">Subir</button>
+<p id="msg"></p>
 
-  <p id="msg"></p>
 </div>
 
 <script>
-async function enviar() {
-  const email = document.getElementById("email").value;
-  const file = document.getElementById("file").files[0];
+const API = "TU_URL_APPS_SCRIPT";
 
-  if (!email || !file) {
-    document.getElementById("msg").innerText = "Completa todo";
-    return;
+let emailGlobal = "";
+
+async function enviarCodigo(){
+  const email = document.getElementById("email").value;
+  emailGlobal = email;
+
+  const res = await fetch(API,{
+    method:"POST",
+    body:JSON.stringify({action:"enviar", email})
+  });
+
+  const data = await res.json();
+  document.getElementById("msg").innerText = data.msg;
+
+  if(data.ok){
+    document.getElementById("otp").classList.remove("hidden");
   }
+}
+
+async function validar(){
+  const codigo = document.getElementById("codigo").value;
+
+  const res = await fetch(API,{
+    method:"POST",
+    body:JSON.stringify({
+      action:"validar",
+      email:emailGlobal,
+      codigo
+    })
+  });
+
+  const data = await res.json();
+  document.getElementById("msg").innerText = data.msg || "OK";
+
+  if(data.ok){
+    document.getElementById("upload").classList.remove("hidden");
+  }
+}
+
+async function subir(){
+  const file = document.getElementById("file").files[0];
 
   const reader = new FileReader();
 
-  reader.onload = async function(e) {
+  reader.onload = async function(e){
     const base64 = e.target.result.split(",")[1];
 
-    const res = await fetch("TU_URL_APPS_SCRIPT", {
-      method: "POST",
-      body: JSON.stringify({
-        email,
-        nombre: file.name,
+    const res = await fetch(API,{
+      method:"POST",
+      body:JSON.stringify({
+        action:"subir",
+        email:emailGlobal,
+        nombre:file.name,
         base64,
-        tipo: file.type
+        tipo:file.type
       })
     });
 
     const data = await res.json();
-    document.getElementById("msg").innerText = data.msg || "OK";
+    document.getElementById("msg").innerText = "Archivo subido";
   };
 
   reader.readAsDataURL(file);
