@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Docentes</title>
+  <style>
+    body{font-family:Arial;background:#f4f6f9;padding:40px}
+    .card{background:#fff;padding:20px;border-radius:10px;max-width:400px;margin:auto}
+    input,button{width:100%;padding:10px;margin-top:10px}
+    button{background:#2563eb;color:#fff;border:none;border-radius:5px}
+  </style>
+</head>
+
+<body>
+
+<div class="card">
+  <h2>Subir CV</h2>
+
+  <input type="email" id="email" placeholder="Tu correo">
+  <input type="file" id="file">
+
+  <button onclick="enviar()">Subir</button>
+
+  <p id="msg"></p>
+</div>
+
+<script>
+async function enviar() {
+  const email = document.getElementById("email").value;
+  const file = document.getElementById("file").files[0];
+
+  if (!email || !file) {
+    document.getElementById("msg").innerText = "Completa todo";
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = async function(e) {
+    const base64 = e.target.result.split(",")[1];
+
+    const res = await fetch("TU_URL_APPS_SCRIPT", {
+      method: "POST",
+      body: JSON.stringify({
+        email,
+        nombre: file.name,
+        base64,
+        tipo: file.type
+      })
+    });
+
+    const data = await res.json();
+    document.getElementById("msg").innerText = data.msg || "OK";
+  };
+
+  reader.readAsDataURL(file);
+}
+</script>
+
+</body>
+</html>
